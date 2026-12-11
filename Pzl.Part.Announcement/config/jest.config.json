@@ -1,0 +1,7 @@
+{
+  "extends": "@microsoft/spfx-web-build-rig/profiles/default/config/jest.config.json",
+  "moduleNameMapper": {
+    "^AnnouncementStrings$": "<rootDir>/lib-commonjs/test/announcementStrings.js",
+    "^(react-markdown|rehype-raw)$": "<rootDir>/lib-commonjs/test/esModuleStub.js"
+  }
+}

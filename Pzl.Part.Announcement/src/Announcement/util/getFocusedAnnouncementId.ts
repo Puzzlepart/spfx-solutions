@@ -1,4 +1,4 @@
-import { WebPartContext } from '@microsoft/sp-webpart-base'
+import type { WebPartContext } from '@microsoft/sp-webpart-base'
 
 /**
  * Prefix used in the Teams deep link `subEntityId`/`subPageId`

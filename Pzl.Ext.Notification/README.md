@@ -243,7 +243,7 @@ Aktivitetsvarsler må sendes fra en Teams-app der `webApplicationInfo.id` er cli
    az functionapp config appsettings set -g <ressursgruppe> -n <function-app> --settings TEAMS_DEEPLINK_APP_ID=<Teams-app-ID fra punkt 1> TEAMS_DEEPLINK_ENTITY_ID=intranet
    ```
 
-   Fanen i varsel-appen sender `{subEntityId}` videre til intranettet som `?driftsmelding=`. Webdelen leser `driftsmelding:<id>` og åpner detaljene for driftsmeldingen, så den må ligge på siden fanen åpner, normalt forsiden. `page:<url>` (nyheter) håndteres ikke av webdelen, men av customizer-en under.
+   Fanen i varsel-appen sender `{subEntityId}` videre til intranettet som `?driftsmelding=`. Webdelen leser `driftsmelding:<id>` og åpner detaljene for driftsmeldingen, så den må ligge på siden fanen åpner, normalt forsiden. Fra Driftsmeldinger 2.2.0 gjør banneret det samme. SharePoint laster ikke en webdel før den nærmer seg den synlige delen av siden. Ligger webdelen i høyre kolonne, havner den under de andre kolonnene på en liten skjerm, og brukeren ser ikke meldingen før hen scroller ned. Registrer da banneret på forsiden, så åpnes meldingen med en gang, se [Banner](../Pzl.Part.Announcement/README.md#banner-application-customizer). Er begge på siden, åpnes dialogen én gang. `page:<url>` (nyheter) håndteres ikke av webdelen eller banneret, men av customizer-en under.
 
    Videresendingen for nyheter gjøres av application customizer-en **NotificationDeepLink** (komponent-ID `1e8a8edf-84b4-4a5e-9fcc-5ec33e34a509`) i SPFx-pakken til dette tillegget, så den skjer før sideinnholdet lastes og uavhengig av hvilke webdeler siden har. Bygg pakken med `npm i` og `npm run package` i denne mappa (Node 22), og last opp `sharepoint/solution/pzl-ext-notification.sppkg` til appkatalogen. Customizer-en registreres som custom action på området når pakken legges til fra en områdesamlings-appkatalog. Er pakken distribuert for hele tenanten, kjør malen på området fanen åpner:
 
@@ -252,7 +252,7 @@ Aktivitetsvarsler må sendes fra en Teams-app der `webApplicationInfo.id` er cli
    Invoke-PnPSiteTemplate -Path .\Templates\DeepLinkCustomAction.xml
    ```
 
-   Teams holder siden i live når brukeren klikker på et nytt varsel i aktivitetsfeeden, og sender siden en `load`-melding med fanens adresse i stedet for å laste den på nytt. Customizer-en (fra 1.0.1) lytter på meldingen og sender brukeren til nyhetssiden da også. Står brukeren på en annen side enn forsiden når et driftsmeldingsvarsel klikkes, sendes de til forsiden, der webdelen åpner meldingen. Dette gjelder sider på området der customizer-en er registrert: har Teams sendt brukeren til en nyhet på et annet område, fanger ingen opp neste varsel før fanen lastes på nytt.
+   Teams holder siden i live når brukeren klikker på et nytt varsel i aktivitetsfeeden, og sender siden en `load`-melding med fanens adresse i stedet for å laste den på nytt. Customizer-en (fra 1.0.1) lytter på meldingen og sender brukeren til nyhetssiden da også. Står brukeren på en annen side enn forsiden når et driftsmeldingsvarsel klikkes, sendes de til forsiden, der webdelen eller banneret åpner meldingen. Dette gjelder sider på området der customizer-en er registrert: har Teams sendt brukeren til en nyhet på et annet område, fanger ingen opp neste varsel før fanen lastes på nytt.
 
    Sjekk med `Get-PnPCustomAction -Scope Site`. Customizer-en gjør ingenting på sider som åpnes uten `driftsmelding=page:`-parameteren. Bare samme-opprinnelse `.aspx`-stier godtas, og andre URL-parametere (som `app=portals` fra Teams-fanen) beholdes.
 

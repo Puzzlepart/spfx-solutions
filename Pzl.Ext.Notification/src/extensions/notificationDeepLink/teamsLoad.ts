@@ -58,7 +58,7 @@ const normalizePath = (path: string): string => path.replace(/\/+$/, '').toLower
  * - `page:<url>` (news): the news page, unless it is the current page.
  * - `driftsmelding:<id>` (announcement): the page of the deep link, with the
  *   parameter, when the user is on another page. On that page itself the
- *   Driftsmeldinger web part opens the announcement.
+ *   Driftsmeldinger web part or banner opens the announcement.
  *
  * Only addresses on the page's own origin are followed.
  *

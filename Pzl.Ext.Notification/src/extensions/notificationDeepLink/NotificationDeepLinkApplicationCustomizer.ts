@@ -16,7 +16,7 @@ export type INotificationDeepLinkApplicationCustomizerProperties = Record<string
  * the redirect happens before the content is shown.
  *
  * `driftsmelding:<id>` deep links (open an announcement) are left to the
- * Driftsmeldinger web part, which owns the dialog.
+ * Driftsmeldinger web part and banner, which own the dialog.
  *
  * Teams keeps the page alive when the tab is opened again (another notification
  * in the activity feed) and sends a `load` message instead of loading it, so
