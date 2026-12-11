@@ -7,8 +7,8 @@
  *
  * `{ func: 'load', args: [{ entityId, contentUrl }] }`
  *
- * SharePoint answers the message but does not navigate, so the web part listens
- * for it too and reads the deep link from `contentUrl`.
+ * SharePoint answers the message but does not navigate, so the web part and the
+ * banner listen for it too and read the deep link from `contentUrl`.
  */
 
 /**
@@ -60,13 +60,17 @@ export function getTeamsLoadContentUrl(data: unknown): string | null {
  * Calls `callback` with the tab address each time Teams shows the page again
  * without loading it. Returns a function that stops listening.
  *
- * @param callback Called with `contentUrl` of the `load` message
+ * @param callback Called with `contentUrl` of the `load` message, and the
+ * message event. The web part and the banner receive the same event, so it
+ * identifies the request between them (see `claimDeepLink`).
  */
-export function onTeamsLoad(callback: (contentUrl: string) => void): () => void {
+export function onTeamsLoad(
+  callback: (contentUrl: string, event: MessageEvent) => void
+): () => void {
   const listener = (event: MessageEvent): void => {
     if (!isTeamsHostOrigin(event.origin)) return
     const contentUrl = getTeamsLoadContentUrl(event.data)
-    if (contentUrl) callback(contentUrl)
+    if (contentUrl) callback(contentUrl, event)
   }
   window.addEventListener('message', listener)
   return () => window.removeEventListener('message', listener)

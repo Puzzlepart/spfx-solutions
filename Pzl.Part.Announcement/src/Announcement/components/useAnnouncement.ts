@@ -5,6 +5,7 @@ import { useId } from '@fluentui/react-components'
 import { useAnnouncementDataFetch } from './useAnnouncementDataFetch'
 import { findAnnouncementIdInUrl, getFocusedAnnouncementId } from '../util/getFocusedAnnouncementId'
 import { onTeamsLoad } from '../util/teamsLoad'
+import { claimDeepLink, DeepLinkRequest, pageLoadRequest } from '../util/deepLinkClaim'
 import { IAnnouncementEditor } from './AnnouncementDialogs'
 import { onAnnouncementChanged } from '../util/announcementChanged'
 
@@ -62,45 +63,51 @@ export const useAnnouncement = (props: IAnnouncementProps) => {
     announcementRefs.current[id] = element
   }
 
+  /**
+   * The deep link request the focused announcement comes from. A new object
+   * each time Teams asks for an announcement on a page it has kept alive, so
+   * the same announcement is opened again after the user has closed it. The
+   * banner opens deep links too, and the one that claims the request first
+   * opens it (see `claimDeepLink`).
+   */
+  const [focusRequest, setFocusRequest] = useState<DeepLinkRequest>(null)
+
   // Resolve the announcement to focus from the Teams deep link or the URL
   useEffect(() => {
     getFocusedAnnouncementId(props.context)
       .then((focusedAnnouncementId) => {
-        if (focusedAnnouncementId) setState({ focusedAnnouncementId })
+        if (!focusedAnnouncementId) return
+        setState({ focusedAnnouncementId })
+        setFocusRequest(pageLoadRequest(focusedAnnouncementId))
       })
       .catch(() => {
         // Ignore, no announcement to focus
       })
   }, [])
 
-  /**
-   * Raised each time Teams asks for an announcement on a page it has kept alive,
-   * so the same announcement is opened again after the user has closed it
-   */
-  const [focusRequest, setFocusRequest] = useState(0)
-
   // Teams does not load the page again when the user clicks another notification
   // in the activity feed: it sends a `load` message with the tab address instead.
   // The list on a page that has been kept alive may be old, so read it first.
   useEffect(
     () =>
-      onTeamsLoad((contentUrl) => {
+      onTeamsLoad((contentUrl, event) => {
         const focusedAnnouncementId = findAnnouncementIdInUrl(contentUrl)
         if (!focusedAnnouncementId) return
         const focus = (): void => {
           setState({ focusedAnnouncementId })
-          setFocusRequest((request) => request + 1)
+          setFocusRequest(event)
         }
         refresh().then(focus, focus)
       }),
     []
   )
 
-  // Open the focused announcement once both the data and the focus ID are ready
+  // Open the focused announcement once both the data and the focus ID are ready,
+  // unless the banner has opened it already
   useEffect(() => {
     if (state.loading || !state.focusedAnnouncementId) return
     const match = state.announcements.find((a) => a.id === state.focusedAnnouncementId)
-    if (!match) return
+    if (!match || !claimDeepLink(focusRequest)) return
     const element = announcementRefs.current[match.id]
     if (element?.scrollIntoView) element.scrollIntoView({ block: 'center' })
     setOpenAnnouncementId(match.id)

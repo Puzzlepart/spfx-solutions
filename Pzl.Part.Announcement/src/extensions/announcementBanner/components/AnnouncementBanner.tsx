@@ -23,12 +23,14 @@ import {
 import { htmlToText } from '../../../Announcement/util/fieldValue'
 import { getIntent } from '../../../Announcement/components/intent'
 import { StatusBadge } from '../../../Announcement/components/StatusBadge'
+import { claimDeepLink, IAnnouncementLink } from '../../../Announcement/util/deepLinkClaim'
 import { useDismissedBanners } from './useDismissedBanners'
 import styles from './AnnouncementBanner.module.scss'
 
 export interface IAnnouncementBannerProps {
   /**
-   * Active announcements marked "show as banner", pinned first
+   * Active announcements the user may see, pinned first. Those marked "show
+   * as banner" are shown; the others are opened only from a deep link.
    */
   announcements: IAnnouncement[]
   /**
@@ -40,9 +42,19 @@ export interface IAnnouncementBannerProps {
    */
   editor?: IAnnouncementEditor
   /**
-   * Reads the banner announcements again (after a change)
+   * Reads the announcements again (after a change)
    */
   reload?: () => Promise<IAnnouncement[]>
+  /**
+   * Deep link to open: a Teams notification, or `?driftsmelding=<id>` on the
+   * page address. Opened in the details dialog unless the web part on the page
+   * has opened it already. A new object opens the announcement again.
+   */
+  link?: IAnnouncementLink
+  /**
+   * Show the dialog only, no message bars: the page has no top placeholder
+   */
+  dialogOnly?: boolean
 }
 
 /**
@@ -77,20 +89,44 @@ function preview(content: string): string {
  * resolved) changes `Modified`, so a dismissed banner is shown once more. Click opens
  * the same details dialog as the web part, with «Handlinger og varsling» for users who
  * may edit the list; the close button dismisses the banner for this user.
+ *
+ * The banner also opens the announcement of a deep link (`link`), marked as
+ * banner or not, so it is shown at once wherever the web part is on the page.
  */
 export const AnnouncementBanner: FC<IAnnouncementBannerProps> = (props) => {
-  const { fields, editor, reload } = props
+  const { fields, editor, reload, link, dialogOnly } = props
   const fluentProviderId = useId('fp-announcement-banner')
   const [announcements, setAnnouncements] = useState(props.announcements)
-  const { isDismissed, dismiss } = useDismissedBanners(announcements)
+  const banners = announcements.filter((announcement) => announcement.showAsBanner)
+  const { isDismissed, dismiss } = useDismissedBanners(banners)
   const [openId, setOpenId] = useState<string>(null)
 
   /**
    * Reads the announcements again; the banners are shown as they were on failure
+   *
+   * @returns The announcements read
    */
-  const refresh = async () => {
-    if (reload) setAnnouncements(await reload())
+  const refresh = async (): Promise<IAnnouncement[]> => {
+    if (!reload) return announcements
+    const next = await reload()
+    setAnnouncements(next)
+    return next
   }
+
+  // Open the announcement of a deep link, unless the web part has opened it
+  useEffect(() => {
+    if (!link) return
+    const open = (list: IAnnouncement[]): void => {
+      if (list.some((announcement) => announcement.id === link.id) && claimDeepLink(link.request)) {
+        setOpenId(link.id)
+      }
+    }
+    if (link.reload) {
+      refresh().then(open, () => open(announcements))
+    } else {
+      open(announcements)
+    }
+  }, [link])
 
   // Read the list again when the web part on the page has changed an announcement
   useEffect(
@@ -106,8 +142,8 @@ export const AnnouncementBanner: FC<IAnnouncementBannerProps> = (props) => {
     notifyAnnouncementChanged(PART_ID)
   }
 
-  const visible = announcements.filter((announcement) => !isDismissed(announcement))
-  const open = visible.find((announcement) => announcement.id === openId)
+  const visible = dialogOnly ? [] : banners.filter((announcement) => !isDismissed(announcement))
+  const open = announcements.find((announcement) => announcement.id === openId)
   const dialog = (
     <AnnouncementDialog announcement={open} fields={fields} onClose={() => setOpenId(null)} />
   )

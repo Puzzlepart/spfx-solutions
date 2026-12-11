@@ -1,6 +1,6 @@
 # Driftsmeldinger (Pzl.Part.Announcement)
 
-[![version](https://img.shields.io/badge/version-2.1.1-orange.svg)](https://semver.org)
+[![version](https://img.shields.io/badge/version-2.2.0-orange.svg)](https://semver.org)
 
 ## Summary
 
@@ -142,6 +142,8 @@ To open a specific announcement when the page loads, the web part reads an annou
 
 `page:<url>` values (news notifications) are ignored by the web part and handled by the add-on's **NotificationDeepLink** customizer.
 
+The banner opens deep links too, from the query string and the Teams `load` message (see [Banner](#banner-application-customizer)). SharePoint loads a web part only when it comes near the visible part of the page. A web part in the right column ends up below the other columns on a small screen, and it is not loaded before the user scrolls down to it, so it cannot open the announcement. The banner is loaded on every page where it is registered. Register it on the page the notifications open (normally the intranet home page) when the web part is not at the top of that page. With both on the page, the one that finds the announcement first opens it, and the other does nothing. A deep link the page was loaded with opens the dialog once: the web part does not open it again when the user scrolls down to it after closing the dialog.
+
 Lists provisioned with an older template still work: the web part falls back to the original fields if `PzlPinned`/`PzlShowAsBanner`/`PzlStatus` are missing. Re-run `Invoke-PnPSiteTemplate` to add the new columns, see [Upgrading from 1.x](#upgrading-from-1x).
 
 ## Banner (application customizer)
@@ -152,7 +154,8 @@ The package also contains the application customizer **AnnouncementBanner** (com
 * The banner shows the title and the first 160 characters of the content. Clicking it (or Enter/Space) opens the same details dialog as the web part, with **Handlinger og varsling** for users who may edit the list (their code is fetched only for those users): the fields in `popoverFields` (default: the web part's default fields).
 * The close button dismisses the banner for the user. The dismissal is kept in `localStorage` (`pzl-announcement-banner-dismissed`) per announcement and version (`Modified`), so an edited announcement comes back. That is how users who dismissed a critical banner see it once more, green, when it is marked as resolved. Dismissals for announcements that are no longer active are pruned.
 * Audience targeting is honoured when `targetAudience` is set, with the same rules as the web part.
-* The customizer decides from the page context alone whether the page is targeted (see below). Only on targeted pages is the list code loaded and the list read, and the UI is loaded only when there is a banner to show. Pages outside the targeting cost a few KB of script, which is what makes the tenant-wide registration affordable.
+* Deep links: the banner opens the announcement of `?driftsmelding=<id>` (the address a Teams notification opens) and of the Teams `load` message in the details dialog, like the web part. It does so also when the announcement is not marked **Vis som banner**, and when the user has dismissed its banner. See [Teams notifications and deep links](#teams-notifications-and-deep-links). The dialog shows the fields in the banner's `popoverFields`, so set them as in the web part if the web part does not use the default fields. The Teams `subPageId` is read by the web part only: an application customizer has no Teams context. If the page has no top placeholder, the banner shows the dialog of a deep link anyway.
+* The customizer decides from the page context alone whether the page is targeted (see below). Only on targeted pages is the list code loaded and the list read, and the UI is loaded only when there is a banner to show or a deep link to open. Pages outside the targeting cost a few KB of script, which is what makes the tenant-wide registration affordable.
 
 ### Where the banner is shown (targeting)
 
@@ -202,7 +205,7 @@ A site covered by both registrations shows the banner once: the first instance o
 | `siteUrls`, `hubSiteUrls`, `everywhere` | none | Targeting, see above. The site template sets `siteUrls` to the site itself. |
 | `popoverFields` (property only) | Web part defaults | Fields shown in the dialog, keyed by internal name, e.g. `{"PzlContent":true,"PzlEndDate":true}`. |
 
-Application customizers are not rendered in the Viva Connections mobile app, and the web part keeps showing the announcement in its list regardless of the banner.
+Application customizers are not rendered in the Viva Connections mobile app, and the web part keeps showing the announcement in its list regardless of the banner. There the web part opens deep links alone.
 
 ## Installation
 
@@ -318,6 +321,11 @@ The script creates the page **Driftsmeldinger** (`SitePages/Driftsmeldinger.aspx
 The page is published but not added to the navigation. It is an ordinary page: edit the text to fit the organisation. Running the script again does not touch an existing page. To get the notification section on a page created without it, run the script with `-OverwriteInfoPage` (changes made by hand are lost) or copy the text from the HTML file.
 
 ## Changelog
+
+### 2.2.0
+
+* A Teams notification shows the announcement at once, also when the web part is further down the page. SharePoint loads a web part only when it comes near the visible part of the page. A web part in the right column ends up below the other columns on a small screen, so the user saw the announcement only after scrolling down to it. The banner now opens deep links too (`?driftsmelding=<id>` and the Teams `load` message), also for announcements not marked **Vis som banner**. With the web part and the banner on the same page, the dialog opens once. The banner must be registered on the page the notifications open, see [Teams notifications and deep links](#teams-notifications-and-deep-links).
+* If the page has no top placeholder, the banner shows the dialog of a deep link anyway.
 
 ### 2.1.1
 
