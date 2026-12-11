@@ -189,7 +189,7 @@ Steg 1 til 3 under (og SPFx-pakken fra steg 4) kan gjøres med `Pzl.Part.Announc
    | Driftsmeldingsliste | Tom for standard (`Driftsmeldinger`), ellers tittel på lista |
    | Aktiv | Ja |
 
-   Et område med egen mottakergruppe (for eksempel en lederportal) får en egen rad med den gruppa som standard.
+   Et område med egen mottakergruppe (for eksempel en lederportal) får en egen rad med den gruppa som standard. Bruk gruppa som gir tilgang til området. Ellers får noen varsler om nyheter de ikke kan åpne.
 
    Mangler kolonnen «Nivåer som alltid varsles», eller er den tom, varsles driftsmeldinger bare når «Varsle i Teams» er satt.
 
@@ -252,7 +252,9 @@ Aktivitetsvarsler må sendes fra en Teams-app der `webApplicationInfo.id` er cli
    Invoke-PnPSiteTemplate -Path .\Templates\DeepLinkCustomAction.xml
    ```
 
-   Teams holder siden i live når brukeren klikker på et nytt varsel i aktivitetsfeeden, og sender siden en `load`-melding med fanens adresse i stedet for å laste den på nytt. Customizer-en (fra 1.0.1) lytter på meldingen og sender brukeren til nyhetssiden da også. Står brukeren på en annen side enn forsiden når et driftsmeldingsvarsel klikkes, sendes de til forsiden, der webdelen eller banneret åpner meldingen. Dette gjelder sider på området der customizer-en er registrert: har Teams sendt brukeren til en nyhet på et annet område, fanger ingen opp neste varsel før fanen lastes på nytt.
+   Teams holder siden i live når brukeren klikker på et nytt varsel i aktivitetsfeeden, og sender siden en `load`-melding med fanens adresse i stedet for å laste den på nytt. Customizer-en (fra 1.0.1) lytter på meldingen og sender brukeren til nyhetssiden da også. Står brukeren på en annen side enn forsiden når et driftsmeldingsvarsel klikkes, sendes de til forsiden, der webdelen eller banneret åpner meldingen. Dette gjelder sider på området der customizer-en er registrert: har Teams sendt brukeren til en nyhet på et annet område, fanger ingen opp neste varsel før fanen lastes på nytt. Kjør derfor malen på hvert område som sender nyhetsvarsler, for eksempel en lederportal.
+
+   Før customizer-en sender brukeren til en nyhet, spør den SharePoint om brukeren kan lese siden (fra 1.0.2). Har brukeren ikke tilgang, eller finnes ikke siden, blir brukeren stående og får en melding øverst på siden. Uten sjekken havnet fanen på `AccessDenied.aspx`. Den siden svarer ikke på `load`-meldingen fra Teams, så neste varsel hang i 10–20 sekunder, Teams meldte at appen hadde problemer, og fanen viste fortsatt siden brukeren ikke hadde tilgang til. Sjekken er ett kall til SharePoint, bare når et nyhetsvarsel åpnes. Svarer ikke SharePoint innen 5 sekunder, eller svarer uventet, åpnes nyheten som før.
 
    Sjekk med `Get-PnPCustomAction -Scope Site`. Customizer-en gjør ingenting på sider som åpnes uten `driftsmelding=page:`-parameteren. Bare samme-opprinnelse `.aspx`-stier godtas, og andre URL-parametere (som `app=portals` fra Teams-fanen) beholdes.
 
@@ -353,6 +355,7 @@ Kopier `function/local.settings.json.example` til `local.settings.json`. Lokalt 
 | `400`/`403` ellers fra `sendActivityNotificationToRecipients` | `TeamsActivity.Send`, at Teams-appen er installert for mottakeren (setup policy), og at `webApplicationInfo.id` i manifestet er client ID til identiteten som sender |
 | `403` «App is blocked by app permission policy» når appen installeres for en bruker | Appen er ikke tilgjengelig for brukeren. Sett «Tilgjengelig til» på appsiden i Teams admin center (fanen Users and groups), eller tillat egendefinerte apper i tillatelsespolicyen som gjelder brukeren |
 | `409` «Found multiple applications with the same AAD App ID» | Mottakeren har flere Teams-apper med avsender-identiteten i `webApplicationInfo.id`, typisk en eldre eller personlig opplastet utgave av varsel-appen. Fjern den gamle appen hos mottakeren (Teams > Apper > Administrer appene dine), eller sett `TEAMS_NOTIFICATION_APP_ID` |
+| Klikk på et varsel gir «Du trenger tilgang», og neste varsel henger og viser samme side | Brukeren fikk et nyhetsvarsel fra et område hen ikke har tilgang til. Teams åpner det øverste varselet i aktivitetsfeeden av seg selv. Oppgrader til 1.0.2, som blir stående på forsiden og viser en melding. Sett mottakergruppa for området til gruppa som gir tilgang til det |
 | Klikk på varselet gir «Finner ikke denne appen» | Teams-klienten har ikke fått med seg at appen er installert, selv om varselet kom fram. Åpne appen fra Apper i Teams og velg Legg til, eller logg ut og inn. Deretter åpner lenken fanen |
 | Ingen mottakere | Gruppe-ID-ene i konfigurasjonen, og at gruppa har medlemmer som ikke er deaktivert/gjester |
 | Loggen sier «Sent … to N recipients», men ingenting i bjella | Appen var ikke installert for mottakeren da det ble sendt (setup policy tar tid), eller `templateParameters` matcher ikke `templateText`. Send et testvarsel med `/api/test-notification` til én bruker for å få feilen. |

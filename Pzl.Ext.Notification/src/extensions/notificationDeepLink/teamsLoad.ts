@@ -12,6 +12,11 @@ import { QUERY_PARAM_NAME, getPageRedirectUrl } from './pageDeepLink'
  * SharePoint answers the message but does not navigate, so the customizer
  * listens for it and sends the user to the page of the deep link. Kept free of
  * SPFx imports, like `pageDeepLink.ts`.
+ *
+ * Only modern pages answer the message. On a page that does not, such as
+ * `AccessDenied.aspx`, Teams waits, warns that the app has problems and keeps
+ * showing that page. The customizer therefore checks access before it
+ * navigates, see `pageAccess.ts`.
  */
 
 /**
@@ -47,6 +52,19 @@ export function isTeamsHostOrigin(origin: string): boolean {
 }
 
 /**
+ * Whether the data of a message event is a Teams `load` message with a tab address
+ *
+ * @param data Data of the message event
+ */
+export function isTeamsLoadMessage(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false
+  const message = data as { func?: unknown; args?: unknown }
+  if (message.func !== 'load' || !Array.isArray(message.args)) return false
+  const contentUrl = (message.args[0] as { contentUrl?: unknown } | undefined)?.contentUrl
+  return typeof contentUrl === 'string' && contentUrl !== ''
+}
+
+/**
  * Path without a trailing slash, lower case, for comparing pages
  */
 const normalizePath = (path: string): string => path.replace(/\/+$/, '').toLowerCase()
@@ -70,11 +88,8 @@ export function getTeamsLoadRedirectUrl(
   location: Pick<Location, 'origin' | 'pathname'> = window.location
 ): string | null {
   try {
-    if (!data || typeof data !== 'object') return null
-    const message = data as { func?: unknown; args?: unknown }
-    if (message.func !== 'load' || !Array.isArray(message.args)) return null
-    const contentUrl = (message.args[0] as { contentUrl?: unknown } | undefined)?.contentUrl
-    if (typeof contentUrl !== 'string' || !contentUrl) return null
+    if (!isTeamsLoadMessage(data)) return null
+    const contentUrl = (data as { args: { contentUrl: string }[] }).args[0].contentUrl
 
     // The tab loads teamslogon.aspx?dest=<page address>
     const tab = new URL(contentUrl)
@@ -96,14 +111,16 @@ export function getTeamsLoadRedirectUrl(
 }
 
 /**
- * Navigates when Teams shows the page again with a deep link. Returns a
- * function that stops listening.
+ * Calls `open` each time Teams shows the page again with a deep link: with the
+ * URL to navigate to, or `null` when the page itself shows the notification.
+ * Returns a function that stops listening.
+ *
+ * @param open Opens the page (see `createDeepLinkNavigator`)
  */
-export function redirectOnTeamsLoad(): () => void {
+export function redirectOnTeamsLoad(open: (url: string | null) => void): () => void {
   const listener = (event: MessageEvent): void => {
-    if (!isTeamsHostOrigin(event.origin)) return
-    const url = getTeamsLoadRedirectUrl(event.data)
-    if (url) window.location.replace(url)
+    if (!isTeamsHostOrigin(event.origin) || !isTeamsLoadMessage(event.data)) return
+    open(getTeamsLoadRedirectUrl(event.data))
   }
   window.addEventListener('message', listener)
   return () => window.removeEventListener('message', listener)
