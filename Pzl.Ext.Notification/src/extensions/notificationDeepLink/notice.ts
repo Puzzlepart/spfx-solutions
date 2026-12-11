@@ -1,8 +1,9 @@
 import type { PageAccess } from './pageAccess'
 
 /**
- * A short message at the top of the page when the customizer does not open
- * the page of a notification. Plain DOM, so the customizer stays small.
+ * A short message at the bottom of the window when the customizer does not
+ * open the page of a notification. It sits at the bottom so it does not cover
+ * the announcement banner at the top. Plain DOM, so the customizer stays small.
  */
 
 const NOTICE_ID = 'pzl-notification-deeplink-notice'
@@ -39,7 +40,7 @@ export function showNotice(access: PageAccess): void {
   notice.setAttribute('role', 'alert')
   Object.assign(notice.style, {
     position: 'fixed',
-    top: '16px',
+    bottom: '24px',
     left: '50%',
     transform: 'translateX(-50%)',
     zIndex: '1000000',
@@ -53,7 +54,7 @@ export function showNotice(access: PageAccess): void {
     background: '#fff4ce',
     border: '1px solid #e8c900',
     borderRadius: '4px',
-    boxShadow: '0 4px 8px rgba(0, 0, 0, 0.14)',
+    boxShadow: '0 8px 16px rgba(0, 0, 0, 0.14)',
     color: '#242424',
     fontFamily: 'Segoe UI, system-ui, -apple-system, sans-serif',
     fontSize: '14px',
