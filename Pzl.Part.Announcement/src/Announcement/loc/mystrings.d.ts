@@ -15,6 +15,7 @@ declare interface IAnnouncementStrings {
   CreateDialogTitle: string
   EditDialogTitle: string
   SaveButtonText: string
+  SaveAndNotifyButtonText: string
   CancelButtonText: string
   CloseButtonText: string
   RequiredFieldText: string
@@ -67,6 +68,25 @@ declare interface IAnnouncementStrings {
     SectionTitle: string
     AlwaysNotifiedHint: string
     ChangeErrorText: string
+  }
+  /**
+   * What happens when a new announcement is saved, shown above the buttons
+   */
+  PublishSummary: {
+    Shown: string
+    ShownWithBanner: string
+    NotNotified: string
+    /** {0}: when (`WhenSaved` or `WhenStarts`) */
+    Notified: string
+    /** {0}: the groups, {1}: when */
+    NotifiedGroups: string
+    WhenSaved: string
+    /** {0}: start date and time */
+    WhenStarts: string
+    And: string
+    OneMoreGroup: string
+    /** {0}: number of groups */
+    MoreGroups: string
   }
   DatePicker: {
     Placeholder: string

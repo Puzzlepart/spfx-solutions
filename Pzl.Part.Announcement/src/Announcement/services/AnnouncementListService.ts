@@ -18,6 +18,8 @@ import {
   SUPPORTED_FORM_FIELD_TYPES
 } from '../constants'
 import { Severity, toKnownSeverity } from '../model'
+import { groupClaimKeys, parseConfiguredGroups } from '../util/notificationGroups'
+import type { INotificationRecipients } from '../util/publishSummary'
 import { FALLBACK_FIELDS } from './fallbackFields'
 
 /**
@@ -142,13 +144,35 @@ export interface INotificationConfigRow {
   PzlNotifyAnnouncements?: boolean | null
   PzlNotifySeverities?: string[] | null
   PzlAnnouncementListTitle?: string | null
+  PzlDefaultGroupIds?: string | null
+}
+
+/**
+ * The rows of the notification configuration that apply to an announcement
+ * list. Follows the notification service: the row must be for the list's site,
+ * have driftsmeldinger turned on, and name this list if it names one.
+ *
+ * @param rows Active rows of the configuration list
+ * @param siteUrl Site that hosts the announcement list
+ * @param listTitle Title of the announcement list
+ */
+export function matchingConfigRows(
+  rows: INotificationConfigRow[],
+  siteUrl: string,
+  listTitle: string
+): INotificationConfigRow[] {
+  return rows.filter(
+    (row) =>
+      normalizeUrl(row.PzlSiteUrl) === normalizeUrl(siteUrl) &&
+      row.PzlNotifyAnnouncements === true &&
+      (!row.PzlAnnouncementListTitle?.trim() || row.PzlAnnouncementListTitle.trim() === listTitle)
+  )
 }
 
 /**
  * The levels that are always notified («Nivåer som alltid varsles») for an
- * announcement list, from the active rows of the notification configuration.
- * Follows the notification service: the row must be for the list's site, have
- * driftsmeldinger turned on, and name this list if it names one.
+ * announcement list, from the active rows of the notification configuration
+ * (see `matchingConfigRows`).
  *
  * @param rows Active rows of the configuration list
  * @param siteUrl Site that hosts the announcement list
@@ -159,13 +183,7 @@ export function alwaysNotifiedSeverities(
   siteUrl: string,
   listTitle: string
 ): Severity[] {
-  const severities = rows
-    .filter(
-      (row) =>
-        normalizeUrl(row.PzlSiteUrl) === normalizeUrl(siteUrl) &&
-        row.PzlNotifyAnnouncements === true &&
-        (!row.PzlAnnouncementListTitle?.trim() || row.PzlAnnouncementListTitle.trim() === listTitle)
-    )
+  const severities = matchingConfigRows(rows, siteUrl, listTitle)
     .reduce<string[]>((values, row) => values.concat(row.PzlNotifySeverities ?? []), [])
     .map(toKnownSeverity)
     .filter((severity) => severity !== null)
@@ -182,6 +200,8 @@ export class AnnouncementListService {
   private _siteUrl: string
   private _siteOrigin: string
   private _alwaysNotified: Promise<Severity[]>
+  private _notificationConfig: Promise<INotificationConfigRow[] | null>
+  private _recipients: Promise<INotificationRecipients | null>
 
   /**
    * @param context Component context (web part or application customizer)
@@ -266,12 +286,84 @@ export class AnnouncementListService {
    */
   public getAlwaysNotifiedSeverities(): Promise<Severity[]> {
     if (!this._alwaysNotified) {
-      this._alwaysNotified = this._loadAlwaysNotifiedSeverities().catch((): Severity[] => [])
+      this._alwaysNotified = this._getNotificationConfig()
+        .then((rows) => alwaysNotifiedSeverities(rows ?? [], this._siteUrl, this._listTitle))
+        .catch((): Severity[] => [])
     }
     return this._alwaysNotified
   }
 
-  private async _loadAlwaysNotifiedSeverities(): Promise<Severity[]> {
+  /**
+   * Who the notification add-on notifies about announcements without an
+   * audience: the names of the groups in «Standard mottakergrupper», looked up
+   * with SharePoint's people picker (no Graph permissions needed). A group that
+   * cannot be looked up gets the name written next to its ID in the field, if
+   * any. Memoized. `null` when the list has no matching row, or the user may
+   * not read the configuration.
+   */
+  public getNotificationRecipients(): Promise<INotificationRecipients | null> {
+    if (!this._recipients) {
+      this._recipients = this._loadNotificationRecipients().catch(() => null)
+    }
+    return this._recipients
+  }
+
+  private async _loadNotificationRecipients(): Promise<INotificationRecipients | null> {
+    const rows = matchingConfigRows(
+      (await this._getNotificationConfig()) ?? [],
+      this._siteUrl,
+      this._listTitle
+    )
+    if (!rows.length) return null
+    const groups = parseConfiguredGroups(rows.map((row) => row.PzlDefaultGroupIds))
+    const names = await Promise.all(
+      groups.map(async (group) => (await this._lookUpGroupName(group.id)) ?? group.writtenName)
+    )
+    return {
+      groups: names.filter((name): name is string => !!name),
+      unknownGroups: names.filter((name) => !name).length
+    }
+  }
+
+  /**
+   * The display name of an Entra group, resolved by its claims key with
+   * SharePoint's people picker. `null` when it cannot be resolved.
+   *
+   * @param id Entra object ID of the group
+   */
+  private async _lookUpGroupName(id: string): Promise<string | null> {
+    for (const key of groupClaimKeys(id)) {
+      try {
+        const entity = await this._sp.profiles.clientPeoplePickerResolveUser({
+          QueryString: key,
+          MaximumEntitySuggestions: 1,
+          AllowEmailAddresses: false,
+          PrincipalType: PrincipalType.All,
+          PrincipalSource: PrincipalSource.All
+        })
+        const objectId = entity?.EntityData?.ObjectId?.toLowerCase()
+        if (entity?.IsResolved && entity.DisplayText && (!objectId || objectId === id)) {
+          return entity.DisplayText
+        }
+      } catch {
+        // Not this kind of group, or the lookup failed: try the next key
+      }
+    }
+    return null
+  }
+
+  /**
+   * The active rows of the notification configuration, from the first site
+   * where the list can be read. Memoized. `null` when there is none.
+   */
+  private _getNotificationConfig(): Promise<INotificationConfigRow[] | null> {
+    if (!this._notificationConfig) {
+      this._notificationConfig = this._loadNotificationConfig().catch(() => null)
+    }
+    return this._notificationConfig
+  }
+
+  private async _loadNotificationConfig(): Promise<INotificationConfigRow[] | null> {
     const candidates = this._notificationConfigSiteUrl
       ? [this._notificationConfigSiteUrl]
       : [this._siteUrl, this._siteOrigin]
@@ -287,15 +379,16 @@ export class AnnouncementListService {
             'PzlSiteUrl',
             'PzlNotifyAnnouncements',
             'PzlNotifySeverities',
-            'PzlAnnouncementListTitle'
+            'PzlAnnouncementListTitle',
+            'PzlDefaultGroupIds'
           )
           .filter('PzlActive eq 1')()
-        return alwaysNotifiedSeverities(rows, this._siteUrl, this._listTitle)
+        return rows
       } catch {
         // No configuration list on this site (or no access), try the next one
       }
     }
-    return []
+    return null
   }
 
   /**

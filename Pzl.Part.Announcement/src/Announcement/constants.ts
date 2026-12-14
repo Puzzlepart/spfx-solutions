@@ -20,6 +20,17 @@ export const SHOW_AS_BANNER_FIELD = 'PzlShowAsBanner'
 export const STATUS_FIELD = 'PzlStatus'
 
 /**
+ * Internal name of the start date field (start of the display period)
+ */
+export const START_DATE_FIELD = 'PzlStartDate'
+
+/**
+ * Internal name of SharePoint's audience targeting field, when the list has
+ * audience targeting turned on
+ */
+export const AUDIENCE_FIELD = '_ModernAudienceTargetUserField'
+
+/**
  * Internal name of the end date field (end of the display period)
  */
 export const END_DATE_FIELD = 'PzlEndDate'

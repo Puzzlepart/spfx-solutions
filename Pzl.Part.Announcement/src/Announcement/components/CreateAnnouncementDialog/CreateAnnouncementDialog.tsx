@@ -1,4 +1,4 @@
-import React, { FC } from 'react'
+import React, { FC, useEffect, useState } from 'react'
 import {
   Button,
   Dialog,
@@ -20,6 +20,8 @@ import { Severity } from '../../model'
 import { AnnouncementListService } from '../../services/AnnouncementListService'
 import { useCreateAnnouncementForm } from './useCreateAnnouncementForm'
 import { FieldInput } from './FieldInput'
+import { SHOW_AS_BANNER_FIELD } from '../../constants'
+import { getPublishSummary, INotificationRecipients } from '../../util/publishSummary'
 
 export interface ICreateAnnouncementDialogProps {
   open: boolean
@@ -76,6 +78,33 @@ export const CreateAnnouncementDialog: FC<ICreateAnnouncementDialogProps> = (pro
       props.onSaved,
       props.announcement
     )
+
+  // Who the notification add-on notifies, for the summary of a new announcement
+  const [recipients, setRecipients] = useState<INotificationRecipients | null>(null)
+  useEffect(() => {
+    if (!props.open || props.announcement) return
+    let current = true
+    props.service
+      .getNotificationRecipients()
+      .then((result) => current && setRecipients(result))
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [props.open, props.announcement, props.service])
+
+  /**
+   * What happens when a new announcement is saved, so that no one posts a test
+   * to everyone by mistake
+   */
+  const summary = props.announcement
+    ? null
+    : getPublishSummary({
+        values,
+        hasBannerField: formFields.some((field) => field.internalName === SHOW_AS_BANNER_FIELD),
+        alwaysNotified: props.alwaysNotified ?? [],
+        recipients
+      })
 
   const searchPeople = (query: string, allowGroups: boolean) =>
     props.service.searchPeople(query, allowGroups)
@@ -134,6 +163,13 @@ export const CreateAnnouncementDialog: FC<ICreateAnnouncementDialogProps> = (pro
               ) : (
                 formFields.map(renderField)
               )}
+              {summary && (
+                <MessageBar
+                  intent={summary.notifies ? 'warning' : 'info'}
+                  className={styles.summary}>
+                  <MessageBarBody>{summary.text}</MessageBarBody>
+                </MessageBar>
+              )}
               {saveError && (
                 <MessageBar intent='error' className={styles.saveError}>
                   <MessageBarBody>{saveError}</MessageBarBody>
@@ -151,7 +187,7 @@ export const CreateAnnouncementDialog: FC<ICreateAnnouncementDialogProps> = (pro
                 appearance='primary'
                 disabled={saving}
                 icon={saving ? <Spinner size='tiny' /> : undefined}>
-                {strings.SaveButtonText}
+                {summary?.notifies ? strings.SaveAndNotifyButtonText : strings.SaveButtonText}
               </Button>
             </DialogActions>
           </DialogBody>

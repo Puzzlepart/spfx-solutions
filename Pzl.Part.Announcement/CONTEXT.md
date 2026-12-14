@@ -57,3 +57,4 @@ En rad i *Varslingskonfigurasjon*: et område med driftsmeldinger og/eller nyhet
 - En driftsmelding som fantes og var aktiv før varslingen ble slått på for området, får ikke første varsel. Bare nye varsles: opprettet etter starten, eller med startdato etter starten.
 - Tittelen i varselet: *Pågår* → «Driftsmelding: <tittel>», *Planlagt* → «Planlagt: <tittel>».
 - «Varsle på nytt» sender et nytt varsel («Oppdatert: <tittel>», eller «Løst: <tittel>» når status er *Løst*). Tjenesten setter feltet tilbake til *Nei*. Det finnes ingen automatisk ny varsling.
+- Skjemaet for ny driftsmelding viser over knappene hva som skjer når meldingen lagres: hvor den vises, og om den varsles i Teams, til hvilke grupper og når. Det følger reglene over. Lagre-knappen heter da «Lagre og varsle». Gruppenavnene slås opp med SharePoints personvelger, uten Graph-tillatelser; antall mottakere vises ikke.
