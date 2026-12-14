@@ -16,6 +16,8 @@
   .summary,
   .saveError {
     grid-column: 1 / -1;
+    // A grid item is as wide as its content by default; keep it inside the form
+    min-width: 0;
   }
 
   // One column when there is not room for two
