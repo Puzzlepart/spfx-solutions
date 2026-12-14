@@ -1,6 +1,6 @@
 # Driftsmeldinger (Pzl.Part.Announcement)
 
-[![version](https://img.shields.io/badge/version-2.3.0-orange.svg)](https://semver.org)
+[![version](https://img.shields.io/badge/version-2.3.1-orange.svg)](https://semver.org)
 
 ## Summary
 
@@ -323,6 +323,10 @@ The script creates the page **Driftsmeldinger** (`SitePages/Driftsmeldinger.aspx
 The page is published but not added to the navigation. It is an ordinary page: edit the text to fit the organisation. Running the script again does not touch an existing page. To get the notification section on a page created without it, run the script with `-OverwriteInfoPage` (changes made by hand are lost) or copy the text from the HTML file.
 
 ## Changelog
+
+### 2.3.1
+
+* The summary above the buttons in the form wraps. A long text, for example with the banner and a long group name, stayed on one line and made the form wider than the dialog, with a horizontal scrollbar.
 
 ### 2.3.0
 

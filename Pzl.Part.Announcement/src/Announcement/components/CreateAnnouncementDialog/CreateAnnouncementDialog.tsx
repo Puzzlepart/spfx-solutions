@@ -164,14 +164,16 @@ export const CreateAnnouncementDialog: FC<ICreateAnnouncementDialogProps> = (pro
                 formFields.map(renderField)
               )}
               {summary && (
+                // Multiline, so a long text wraps instead of widening the form
                 <MessageBar
                   intent={summary.notifies ? 'warning' : 'info'}
+                  layout='multiline'
                   className={styles.summary}>
                   <MessageBarBody>{summary.text}</MessageBarBody>
                 </MessageBar>
               )}
               {saveError && (
-                <MessageBar intent='error' className={styles.saveError}>
+                <MessageBar intent='error' layout='multiline' className={styles.saveError}>
                   <MessageBarBody>{saveError}</MessageBarBody>
                 </MessageBar>
               )}
