@@ -16,6 +16,7 @@ define([], function () {
     CreateDialogTitle: 'Registrer driftsmelding',
     EditDialogTitle: 'Rediger driftsmelding',
     SaveButtonText: 'Lagre',
+    SaveAndNotifyButtonText: 'Lagre og varsle',
     CancelButtonText: 'Avbryt',
     CloseButtonText: 'Lukk',
     RequiredFieldText: 'Feltet må fylles ut',
@@ -70,6 +71,18 @@ define([], function () {
       AlwaysNotifiedHint:
         'Nivået «{0}» varsles alltid i Teams. Det er satt i varslingskonfigurasjonen.',
       ChangeErrorText: 'Kunne ikke endre varslingen. Prøv igjen.'
+    },
+    PublishSummary: {
+      Shown: 'Meldingen vises i driftsmeldingene på intranettet.',
+      ShownWithBanner: 'Meldingen vises i driftsmeldingene og som banner øverst på intranettet.',
+      NotNotified: 'Den varsles ikke i Teams.',
+      Notified: 'Den varsles i Teams {0}.',
+      NotifiedGroups: 'Medlemmene av {0} får varsel i Teams {1}.',
+      WhenSaved: 'rett etter at du lagrer',
+      WhenStarts: 'når meldingen starter {0}',
+      And: 'og',
+      OneMoreGroup: 'én gruppe til',
+      MoreGroups: '{0} grupper til'
     },
     DatePicker: {
       Placeholder: 'Velg dato',

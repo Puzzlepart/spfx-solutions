@@ -185,7 +185,7 @@ Steg 1 til 3 under (og SPFx-pakken fra steg 4) kan gjøres med `Pzl.Part.Announc
    | Varsle nyheter | Ja/nei |
    | Varsle driftsmeldinger | Ja/nei |
    | Nivåer som alltid varsles | Meldingsnivåer som varsles uten at «Varsle i Teams» er satt på driftsmeldingen, typisk «Kritisk». Tom betyr at driftsmeldinger bare varsles når «Varsle i Teams» er satt. Verdiene tolkes uavhengig av språk, og 1.x-verdien «Varsel» betyr «Kritisk». |
-   | Standard mottakergrupper | Objekt-ID for én eller flere Entra-grupper, én per linje. Brukes når elementet ikke har målgruppe. |
+   | Standard mottakergrupper | Objekt-ID for én eller flere Entra-grupper, én per linje. Brukes når elementet ikke har målgruppe. Skriv gjerne navnet på gruppa etter ID-en: tjenesten bruker bare ID-ene, og skjemaet for ny driftsmelding (Driftsmeldinger 2.3.0) viser navnet hvis gruppa ikke kan slås opp. Lim ikke inn lenker eller andre ID-er: alt som ser ut som en GUID, brukes som gruppe. |
    | Driftsmeldingsliste | Tom for standard (`Driftsmeldinger`), ellers tittel på lista |
    | Aktiv | Ja |
 

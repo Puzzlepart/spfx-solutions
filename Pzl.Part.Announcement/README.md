@@ -1,6 +1,6 @@
 # Driftsmeldinger (Pzl.Part.Announcement)
 
-[![version](https://img.shields.io/badge/version-2.2.0-orange.svg)](https://semver.org)
+[![version](https://img.shields.io/badge/version-2.3.0-orange.svg)](https://semver.org)
 
 ## Summary
 
@@ -128,6 +128,8 @@ When the web part and the banner are on the same page, a change made in one is s
 With the notification add-on's columns on the list, editors get the switches **Varsle i Teams** and **Varsle på nytt** under **Handlinger og varsling** in the details dialog. A change is saved at once, and the notification service picks it up on its next run. **Varsle i Teams** is also in the form for new announcements.
 
 The web part reads «Nivåer som alltid varsles» from the add-on's *Varslingskonfigurasjon* list (the active row for the site of the Driftsmeldinger list, with driftsmeldinger turned on). For those levels **Varsle i Teams** is shown as selected and cannot be turned off, because the service notifies about them whatever the switch says. The list is looked for on the site of the Driftsmeldinger list and then on the root site; set **Område for varslingskonfigurasjon** if it is somewhere else. Editors need read access to it. Without it, the switch just shows the value stored on the announcement.
+
+Above the buttons, the form for a new announcement says what happens when it is saved: where the announcement is shown (and that it is shown as a banner, when **Vis som banner** is on), and whether it is notified in Teams, to whom and when. The save button then reads **Lagre og varsle**. This is meant to stop new editors from posting a test to everyone by mistake. The summary follows the notification service: an announcement is notified when **Varsle i Teams** is on or its level is always notified, unless it is resolved or its end date has passed, and when its start date comes. The recipients are the audience chosen in the form, or else the groups in «Standard mottakergrupper» of the configuration row. The web part looks up the group names with SharePoint's people picker, so it needs no Graph permissions. A group it cannot look up gets the name written next to its ID in the field, if any. The number of recipients is not shown: counting group members would need Graph permissions. Without read access to *Varslingskonfigurasjon*, the summary only says where the announcement is shown.
 
 ## Teams notifications and deep links
 
@@ -321,6 +323,10 @@ The script creates the page **Driftsmeldinger** (`SitePages/Driftsmeldinger.aspx
 The page is published but not added to the navigation. It is an ordinary page: edit the text to fit the organisation. Running the script again does not touch an existing page. To get the notification section on a page created without it, run the script with `-OverwriteInfoPage` (changes made by hand are lost) or copy the text from the HTML file.
 
 ## Changelog
+
+### 2.3.0
+
+* The form for a new announcement says what happens when it is saved: where it is shown, and whether the members of which groups get a Teams notification, and when. The save button reads **Lagre og varsle** when the announcement is notified. See [Teams notifications in the dialogs](#teams-notifications-in-the-dialogs).
 
 ### 2.2.0
 
